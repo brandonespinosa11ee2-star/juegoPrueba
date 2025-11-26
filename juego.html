@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Te Amo — Dibuja un Corazón con tu Nombre</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#ff5c8a}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6eef8;background:linear-gradient(180deg,#071022 0%, #071b2a 60%)}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px}
+    .card{width:100%;max-width:920px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));border-radius:14px;box-shadow:0 8px 30px rgba(2,6,23,0.6);padding:22px;display:grid;grid-template-columns:1fr 480px;gap:18px}
+    h1{margin:0 0 8px 0;font-size:20px}
+    p.lead{margin:0 0 18px 0;color:#a9c0d9}
+    .controls{display:flex;flex-direction:column;gap:12px}
+    input[type=text]{padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;font-size:16px}
+    .row{display:flex;gap:8px}
+    button{padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:white;font-weight:600;cursor:pointer}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#dbe9ff}
+    .canvas-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+    canvas{width:100%;height:auto;border-radius:10px;background:linear-gradient(180deg,#071022, #0b1a2c);box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+    .result{font-size:22px;font-weight:700;color:var(--accent);margin-top:6px}
+    footer{grid-column:1/-1;color:#9fb6d9;font-size:13px;margin-top:8px}
+    @media (max-width:880px){.card{grid-template-columns:1fr;max-width:420px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div>
+        <h1>Juego: Dibuja un Corazón con tu Nombre</h1>
+        <p class="lead">Escribe tu nombre y haz clic en <strong>Mostrar</strong>. Se dibujará un corazón con tu nombre dentro y aparecerá el mensaje <em>Te amo &lt;nombre&gt;</em>.</p>
+
+        <div class="controls">
+          <label for="name">Tu nombre</label>
+          <input id="name" type="text" placeholder="Escribe aquí..." maxlength="30" value="" />
+
+          <div class="row">
+            <button id="showBtn">Mostrar</button>
+            <button id="randomBtn" class="secondary">Nombre aleatorio</button>
+            <button id="downloadBtn" class="secondary">Descargar imagen</button>
+          </div>
+
+          <label for="sizeRange">Tamaño del corazón</label>
+          <input id="sizeRange" type="range" min="160" max="420" value="300" />
+
+          <label for="fontSelect">Fuente</label>
+          <select id="fontSelect">
+            <option value="serif">Serif</option>
+            <option value="sans-serif" selected>Sans-serif</option>
+            <option value="cursive">Cursiva</option>
+            <option value="monospace">Monospace</option>
+          </select>
+
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="result" id="loveLine" aria-live="polite"></div>
+        </div>
+
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="heartCanvas" width="800" height="600" role="img" aria-label="Canvas que muestra un corazón con nombre"></canvas>
+        <small style="color:#9fb6d9">Consejo: ajusta el tamaño y la fuente para centrar el nombre en el corazón.</small>
+      </div>
+
+      <footer>Hecho con ❤️ — Personaliza colores, animaciones y efectos si quieres.</footer>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('heartCanvas');
+    const ctx = canvas.getContext('2d');
+    const nameInput = document.getElementById('name');
+    const showBtn = document.getElementById('showBtn');
+    const loveLine = document.getElementById('loveLine');
+    const sizeRange = document.getElementById('sizeRange');
+    const fontSelect = document.getElementById('fontSelect');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const randomBtn = document.getElementById('randomBtn');
+
+    const randomNames = ['María','José','Ana','Carlos','Lucía','Sofía','Alejandro','Valentina','Diego','Camila'];
+
+    function clearCanvas(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // subtle background
+      const g = ctx.createLinearGradient(0,0,0,canvas.height);
+      g.addColorStop(0,'#071022');
+      g.addColorStop(1,'#0b1a2c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+
+    function drawHeart(cx, cy, size, name){
+      // size is basically the heart width
+      const w = size;
+      const h = size * 0.9;
+      const x = cx - w/2;
+      const y = cy - h/2;
+
+      ctx.save();
+      // shadow
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 20;
+
+      // path for heart using bezier curves
+      ctx.beginPath();
+      ctx.moveTo(cx, y + h*0.85);
+      ctx.bezierCurveTo(cx + w*0.6, y + h*0.45, cx + w*0.6, y + h*0.05, cx, y + h*0.28);
+      ctx.bezierCurveTo(cx - w*0.6, y + h*0.05, cx - w*0.6, y + h*0.45, cx, y + h*0.85);
+      ctx.closePath();
+
+      // gradient fill
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, '#ff8fb1');
+      grad.addColorStop(0.5, '#ff5c8a');
+      grad.addColorStop(1, '#d83a6b');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // glossy highlight
+      ctx.beginPath();
+      ctx.moveTo(cx, y + h*0.12);
+      ctx.bezierCurveTo(cx + w*0.22, y - h*0.02, cx + w*0.44, y + h*0.06, cx, y + h*0.26);
+      ctx.bezierCurveTo(cx - w*0.44, y + h*0.06, cx - w*0.22, y - h*0.02, cx, y + h*0.12);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fill();
+
+      // outline
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.stroke();
+
+      ctx.restore();
+
+      if(name){
+        // draw name centered
+        const maxFont = Math.round(w/6);
+        ctx.save();
+        ctx.font = `bold ${maxFont}px ${fontSelect.value}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // reduce font until fits
+        let fontSize = maxFont;
+        while(ctx.measureText(name).width > w*0.78 && fontSize > 10){
+          fontSize -= 2;
+          ctx.font = `bold ${fontSize}px ${fontSelect.value}`;
+        }
+
+        // text shadow for readability
+        ctx.fillStyle = '#fff';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.strokeText(name, cx, cy + h*0.02);
+        ctx.fillText(name, cx, cy + h*0.02);
+        ctx.restore();
+      }
+    }
+
+    function render(){
+      const size = Number(sizeRange.value);
+      const name = nameInput.value.trim();
+      clearCanvas();
+      drawHeart(canvas.width/2, canvas.height/2 - 20, size, name);
+      if(name) loveLine.textContent = `Te amo ${name}`;
+      else loveLine.textContent = '';
+    }
+
+    showBtn.addEventListener('click', () => {
+      render();
+      // little pulse animation
+      canvas.style.transform = 'scale(0.98)';
+      canvas.style.transition = 'transform 120ms ease';
+      setTimeout(()=>{canvas.style.transform='scale(1)';}, 120);
+    });
+
+    sizeRange.addEventListener('input', render);
+    fontSelect.addEventListener('change', render);
+    nameInput.addEventListener('keyup', (e) => {
+      if(e.key === 'Enter') render();
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      // render final with a white background for download
+      const link = document.createElement('a');
+      link.download = `te-amo-${(nameInput.value||'mi-amor').replace(/\s+/g,'-').toLowerCase()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    randomBtn.addEventListener('click', () => {
+      const pick = randomNames[Math.floor(Math.random()*randomNames.length)];
+      nameInput.value = pick;
+      render();
+    });
+
+    // initial draw
+    clearCanvas();
+    drawHeart(canvas.width/2, canvas.height/2 - 20, Number(sizeRange.value), '');
+  </script>
+<script>
+// --- Nuevo script: Rellenar el corazón usando el nombre repetido ---
+
+const canvas2 = document.getElementById('heartCanvas');
+const ctx2 = canvas2.getContext('2d');
+const showBtn2 = document.getElementById('showBtn');
+const nameInput2 = document.getElementById('name');
+const loveLine2 = document.getElementById('loveLine');
+const sizeRange2 = document.getElementById('sizeRange');
+const fontSelect2 = document.getElementById('fontSelect');
+
+function clearCanvas2(){
+  ctx2.clearRect(0,0,canvas2.width,canvas2.height);
+  const g = ctx2.createLinearGradient(0,0,0,canvas2.height);
+  g.addColorStop(0,'#071022');
+  g.addColorStop(1,'#0b1a2c');
+  ctx2.fillStyle = g;
+  ctx2.fillRect(0,0,canvas2.width,canvas2.height);
+}
+
+// Forma del corazón
+function getHeartPoints2(cx, cy, size, steps){
+  const pts = [];
+  for(let t=0; t<Math.PI*2; t+=(Math.PI*2)/steps){
+    const x = 16*Math.pow(Math.sin(t),3);
+    const y = 13*Math.cos(t) -5*Math.cos(2*t) -2*Math.cos(3*t) -Math.cos(4*t);
+    pts.push({x:cx+x*(size/32), y:cy-y*(size/32)});
+  }
+  return pts;
+}
+
+// Crear patrón repetido con el nombre
+function createNamePattern(name){
+  const patternCanvas = document.createElement('canvas');
+  const pctx = patternCanvas.getContext('2d');
+  patternCanvas.width = 250;
+  patternCanvas.height = 120;
+
+  pctx.fillStyle = '#ff5c8a';
+  pctx.font = 'bold 26px ' + fontSelect2.value;
+  pctx.textAlign = 'center';
+  pctx.textBaseline = 'middle';
+
+  pctx.fillText(name, patternCanvas.width/2, patternCanvas.height/2);
+
+  return ctx2.createPattern(patternCanvas, 'repeat');
+}
+
+// Rellenar el corazón con el patrón del nombre
+function fillHeartWithName(name){
+  const cx = canvas2.width/2;
+  const cy = canvas2.height/2 - 20;
+  const size = Number(sizeRange2.value);
+
+  ctx2.save();
+  ctx2.beginPath();
+
+  const pts = getHeartPoints2(cx,cy,size,400);
+  ctx2.moveTo(pts[0].x, pts[0].y);
+  for(let i=1;i<pts.length;i++){
+    ctx2.lineTo(pts[i].x, pts[i].y);
+  }
+  ctx2.closePath();
+
+  ctx2.fillStyle = createNamePattern(name);
+  ctx2.fill();
+
+  // Borde del corazón
+  ctx2.lineWidth = 3;
+  ctx2.strokeStyle = '#ff5c8a';
+  ctx2.stroke();
+
+  ctx2.restore();
+}
+
+// Animación: dibujar contorno y después rellenar
+function animateHeart2(name){
+  const cx = canvas2.width/2;
+  const cy = canvas2.height/2 - 20;
+  const size = Number(sizeRange2.value);
+  const pts = getHeartPoints2(cx, cy, size, 400);
+  let progress = 0;
+
+  function step(){
+    clearCanvas2();
+    ctx2.strokeStyle = '#ff5c8a';
+    ctx2.lineWidth = 3;
+    ctx2.beginPath();
+
+    for(let i=0; i<progress; i++){
+      const p = pts[i];
+      if(i===0) ctx2.moveTo(p.x, p.y);
+      else ctx2.lineTo(p.x, p.y);
+    }
+    ctx2.stroke();
+
+    if(progress < pts.length){
+      progress += 5;
+      requestAnimationFrame(step);
+    } else {
+      fillHeartWithName(name);
+
+      // NUEVO: imprimir nombre en el centro
+      ctx2.save();
+      ctx2.font = 'bold ' + Math.round(size/4) + 'px ' + fontSelect2.value;
+      ctx2.textAlign = 'center';
+      ctx2.textBaseline = 'middle';
+      ctx2.fillStyle = '#ffffff';
+      ctx2.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx2.lineWidth = 8;
+      ctx2.strokeText(name, cx, cy);
+      ctx2.fillText(name, cx, cy);
+      ctx2.restore();
+    }
+  }
+  step();
+}
+}
+
+showBtn2.addEventListener('click', ()=>{
+  const name = nameInput2.value.trim();
+  loveLine2.textContent = name ? 'Te amo ' + name : '';
+  animateHeart2(name);
+});
+
+clearCanvas2();
+</script>
+</body>
+</html>
